@@ -1,6 +1,7 @@
 import uuid
 import enum
-from sqlalchemy import String, Enum as SQLEnum, ForeignKey, Integer, Text, DateTime, JSON, Boolean, UniqueConstraint, CheckConstraint
+from datetime import datetime
+from sqlalchemy import String, Enum as SQLEnum, ForeignKey, Integer, Text, DateTime, JSON, Boolean, UniqueConstraint, CheckConstraint, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import JSONB
 from app.core.base_model import AuditBase
@@ -35,6 +36,34 @@ class BugPriority(str, enum.Enum):
     P3 = "P3" # Low
     P4 = "P4" # Backlog
 
+class BugTaxonomyType(str, enum.Enum):
+    FUNCTIONAL = "FUNCTIONAL"
+    LOGIC = "LOGIC"
+    INPUT_VALIDATION = "INPUT_VALIDATION"
+    STATE_MANAGEMENT = "STATE_MANAGEMENT"
+    CONCURRENCY = "CONCURRENCY"
+    DATA = "DATA"
+    DATABASE = "DATABASE"
+    API_INTEGRATION = "API_INTEGRATION"
+    AUTH = "AUTH"
+    SECURITY = "SECURITY"
+    PERFORMANCE = "PERFORMANCE"
+    RELIABILITY = "RELIABILITY"
+    ENVIRONMENT = "ENVIRONMENT"
+    DEPLOYMENT = "DEPLOYMENT"
+    OBSERVABILITY = "OBSERVABILITY"
+    UI = "UI"
+    DEPENDENCY = "DEPENDENCY"
+    DISTRIBUTED_SYSTEM = "DISTRIBUTED_SYSTEM"
+
+class ClassificationStatus(str, enum.Enum):
+    PENDING = "PENDING"
+    ANALYZING = "ANALYZING"
+    CLASSIFIED = "CLASSIFIED"
+    INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
+    FAILED = "FAILED"
+
+
 class Bug(AuditBase):
     __tablename__ = "bugs"
     __table_args__ = (
@@ -64,7 +93,28 @@ class Bug(AuditBase):
     expected_behavior: Mapped[str | None] = mapped_column(Text, nullable=True)
     actual_behavior: Mapped[str | None] = mapped_column(Text, nullable=True)
     
+    frequency: Mapped[str | None] = mapped_column(String, nullable=True)
+    affected_version_or_commit: Mapped[str | None] = mapped_column(String, nullable=True)
+    
     category: Mapped[str | None] = mapped_column(String, nullable=True)
+    
+    # AI Classification Fields
+    classification_status: Mapped[ClassificationStatus] = mapped_column(SQLEnum(ClassificationStatus), default=ClassificationStatus.PENDING, nullable=False)
+    primary_bug_type: Mapped[BugTaxonomyType | None] = mapped_column(SQLEnum(BugTaxonomyType), nullable=True)
+    secondary_bug_types: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    classification_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ai_tags: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    classification_evidence: Mapped[list[dict] | None] = mapped_column(JSONB, nullable=True)
+    classification_reasoning: Mapped[str | None] = mapped_column(Text, nullable=True)
+    root_cause_hypothesis: Mapped[str | None] = mapped_column(Text, nullable=True)
+    
+    classification_run_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    classification_version: Mapped[str | None] = mapped_column(String, nullable=True)
+    classification_input_hash: Mapped[str | None] = mapped_column(String, nullable=True)
+    classification_model: Mapped[str | None] = mapped_column(String, nullable=True)
+    classification_failure_reason: Mapped[str | None] = mapped_column(String, nullable=True)
+    analyzing_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    classified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     
     duplicate_of: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("bugs.id", ondelete="SET NULL"), nullable=True)
     

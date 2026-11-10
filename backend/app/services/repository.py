@@ -92,6 +92,15 @@ class RepositoryService(BaseService[Repository, RepositoryRepo]):
         full_name = repo.full_name
         
         await self.remove(db, id=repository_id)
+
+        # Purge vector embeddings for this repository in Qdrant
+        if organization_id:
+            try:
+                from app.ai.vector_store import vector_store
+                vector_store.delete_repository_vectors(str(organization_id), str(repository_id))
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).warning(f"Failed to delete Qdrant vectors for repo {repository_id}: {e}")
         
         # Log activity
         if workspace_id:

@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str | None = None
     LLM_MODEL: str = "gpt-4o"
     LLM_TIMEOUT: float = 30.0
+    AI_ANALYSIS_STALE_THRESHOLD_MINUTES: int = 15
     AWS_ACCESS_KEY_ID: str | None = None
     AWS_SECRET_ACCESS_KEY: str | None = None
     AWS_REGION: str = "ap-south-1"

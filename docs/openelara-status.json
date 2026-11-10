@@ -1,0 +1,45 @@
+{
+  "audit_date": "2026-11-10",
+  "architecture_version": "1.0",
+  "current_milestone": "Production Hardening & System Audit Complete",
+  "completed": [
+    "AI Bug Classification Data Models",
+    "Celery Worker Hardening (Timeouts, Retries, Exponential Backoff)",
+    "Zombie Worker Protection (latest-run-wins via atomic classification_run_id)",
+    "Automatic Stale-Run Recovery (Celery Beat Reconciler daemon)",
+    "Frontend Bug Intelligence UI (BugIntelligence.tsx)",
+    "Qdrant Vector Store Setup with Tenant Payload Isolation",
+    "GraphCodeBERT Embeddings Integration (768-d PyTorch)",
+    "Tree-sitter AST Parser and Code Chunker",
+    "Multi-Tenant Organization & Decoupled Personal Workspace Hierarchy",
+    "Idempotent Public Bug Intake API with Scoped API Keys",
+    "Base UI Accessible Trigger Modernization (render prop migration)",
+    "Full TypeScript Verification (0 errors across entire frontend)",
+    "In-App Notification Dispatch (Team Invites, Role Changes)",
+    "Vector Leak Prevention on Repository Disconnection"
+  ],
+  "in_progress": [],
+  "next": [
+    "Provide Live AI API Key or Local Qwen 27B Endpoint",
+    "Developer Knowledge and Git-Blame Hybrid Ranking Engine",
+    "External GraphCodeBERT v1.1 Microservice Extraction"
+  ],
+  "deferred": [
+    "Qwen 27B Full Cluster Deployment (Phase C+)"
+  ],
+  "v1_1": [
+    "External GraphCodeBERT Service",
+    "Qwen 27B API endpoint"
+  ],
+  "known_risks": [
+    "Missing live AI API key causes fallback to mocked responses for local dev",
+    "Local Celery and Qdrant require Docker Desktop running Redis and Qdrant containers"
+  ],
+  "known_gaps": [
+    "Developer Knowledge and Ranking subsystem requires git-blame commit mining wiring"
+  ],
+  "ai_provider": "OpenAI / Abstracted LLMClient (Mock fallback active)",
+  "qwen_integration_status": "Planned for Phase C+ (AI client is abstracted, currently using OpenAI as Phase A/B)",
+  "graphcodebert_status": "Implemented and active (backend/app/ai/embeddings.py)",
+  "classification_lifecycle_status": "Implemented and Verified (Atomic locks, zombie suppression, stale recovery)"
+}

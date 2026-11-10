@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field, constr
 import uuid
 from datetime import datetime
 
-from app.models.bug import BugState, BugSeverity, BugPriority
+from app.models.bug import BugState, BugSeverity, BugPriority, ClassificationStatus, BugTaxonomyType
 
 class BugBase(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
@@ -13,6 +13,8 @@ class BugBase(BaseModel):
     
     project_id: Optional[uuid.UUID] = None
     repository_id: Optional[uuid.UUID] = None
+    frequency: Optional[str] = None
+    affected_version_or_commit: Optional[str] = None
     
     environment: Optional[Dict[str, Any]] = None
     reproduction_steps: Optional[str] = None
@@ -38,6 +40,9 @@ class BugIntakeCreate(BaseModel):
     expected_behavior: Optional[str] = None
     actual_behavior: Optional[str] = None
     reporter_metadata: Optional[Dict[str, Any]] = None
+    repository_id: Optional[uuid.UUID] = None
+    frequency: Optional[str] = None
+    affected_version_or_commit: Optional[str] = None
 
 
 class BugUpdate(BaseModel):
@@ -90,8 +95,8 @@ class BugCommentResponse(BaseModel):
 
 class BugResponse(BugBase):
     id: uuid.UUID
-    organization_id: uuid.UUID
-    workspace_id: uuid.UUID
+    organization_id: Optional[uuid.UUID] = None
+    workspace_id: Optional[uuid.UUID] = None
     state: BugState
     duplicate_of: Optional[uuid.UUID] = None
     reported_by: Optional[uuid.UUID] = None
@@ -101,6 +106,21 @@ class BugResponse(BugBase):
     updated_at: datetime
     is_deleted: bool
     deleted_at: Optional[datetime] = None
+    
+    # AI Classification Fields
+    classification_status: ClassificationStatus = ClassificationStatus.PENDING
+    primary_bug_type: Optional[BugTaxonomyType] = None
+    secondary_bug_types: Optional[List[str]] = None
+    classification_confidence: Optional[float] = None
+    ai_tags: Optional[List[str]] = None
+    classification_evidence: Optional[List[Dict[str, Any]]] = None
+    classification_reasoning: Optional[str] = None
+    root_cause_hypothesis: Optional[str] = None
+    
+    classification_run_id: Optional[str] = None
+    classification_version: Optional[str] = None
+    classification_model: Optional[str] = None
+    classified_at: Optional[datetime] = None
     
     # Assignments can be joined but we can keep it simple here
     

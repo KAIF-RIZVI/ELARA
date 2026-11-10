@@ -80,6 +80,10 @@ class BugService:
         if commit:
             await db.commit()
             await db.refresh(db_obj)
+            
+        from app.worker.tasks.ai_tasks import classify_bug_task
+        classify_bug_task.delay(str(db_obj.id))
+        
         return db_obj
 
     async def get_bug(self, db: AsyncSession, bug_id: uuid.UUID, organization_id: Optional[uuid.UUID] = None, workspace_id: Optional[uuid.UUID] = None) -> Optional[Bug]:

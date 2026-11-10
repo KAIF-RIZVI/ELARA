@@ -49,6 +49,25 @@ async def create_bug_intake(
     org_id = api_key.organization_id
     ws_id = api_key.workspace_id
     
+    # Resolve repository_id (bug payload overrides API key default)
+    resolved_repository_id = bug_payload.get("repository_id")
+    if not resolved_repository_id and getattr(api_key, "repository_id", None):
+        resolved_repository_id = api_key.repository_id
+        
+    if resolved_repository_id:
+        from app.models.project import Repository
+        repo_result = await db.execute(select(Repository).where(Repository.id == resolved_repository_id))
+        repo = repo_result.scalar_one_or_none()
+        if not repo:
+            raise HTTPException(status_code=400, detail="Invalid repository_id")
+            
+        if repo.workspace_id and repo.workspace_id != ws_id:
+            raise HTTPException(status_code=403, detail="Repository does not belong to this workspace")
+        if repo.organization_id and repo.organization_id != org_id:
+            raise HTTPException(status_code=403, detail="Repository does not belong to this organization")
+            
+    bug_payload["repository_id"] = resolved_repository_id
+    
     if idempotency_key:
         import struct
         from sqlalchemy import func

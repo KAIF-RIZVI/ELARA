@@ -14,10 +14,20 @@ class APIKeyService:
         return hashlib.sha256(raw_key.encode()).hexdigest()
 
     async def create_key(
-        self, db: AsyncSession, *, organization_id: Optional[uuid.UUID] = None, workspace_id: Optional[uuid.UUID] = None, name: str, user_id: uuid.UUID
+        self, db: AsyncSession, *, organization_id: Optional[uuid.UUID] = None, workspace_id: Optional[uuid.UUID] = None, name: str, user_id: uuid.UUID, repository_id: Optional[uuid.UUID] = None
     ) -> Tuple[APIKey, str]:
         if (organization_id is None) == (workspace_id is None):
             raise ValueError("API Key must belong to exactly one of Organization or Workspace.")
+
+        if repository_id:
+            from app.models.project import Repository
+            repo = await db.scalar(select(Repository).where(Repository.id == repository_id))
+            if not repo:
+                raise ValueError("Invalid repository_id")
+            if repo.workspace_id and repo.workspace_id != workspace_id:
+                raise ValueError("Repository does not belong to this workspace")
+            if repo.organization_id and repo.organization_id != organization_id:
+                raise ValueError("Repository does not belong to this organization")
 
         random_part = secrets.token_urlsafe(32)
         raw_key = f"elara_live_{random_part}"
@@ -31,7 +41,8 @@ class APIKeyService:
                 name=name,
                 prefix=prefix,
                 key_hash=key_hash,
-                created_by=user_id
+                created_by=user_id,
+                repository_id=repository_id
             )
             db.add(api_key)
             

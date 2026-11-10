@@ -24,12 +24,18 @@ celery_app.conf.update(
 celery_app.autodiscover_tasks(["app.worker"])
 
 import app.worker.tasks.org_tasks
+import app.worker.tasks.ai_tasks
+import app.worker.tasks.reconciliation_tasks
 
-from celery.schedules import crontab
+from celery.schedules import crontab, schedule
 
 celery_app.conf.beat_schedule = {
     "cleanup-stale-workspaces-every-hour": {
         "task": "cleanup_stale_workspaces",
         "schedule": crontab(minute=0, hour="*"),
+    },
+    "reconcile-stale-analyses": {
+        "task": "app.worker.tasks.reconciliation_tasks.reconcile_stale_analyses_task",
+        "schedule": 60.0, # Every 60 seconds
     },
 }

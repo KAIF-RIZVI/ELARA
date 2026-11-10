@@ -21,6 +21,7 @@ class SmtpEmailProvider(EmailProvider):
             if link_start > 5 and link_end > link_start:
                 extracted_link = html_content[link_start:link_end]
                 logger.warning(f"DEVELOPMENT MODE: Click this link to continue: {extracted_link}")
+                print(f"\n========================================\n[ELARA INVITATION LINK]: {extracted_link}\n========================================\n", flush=True)
 
         if not settings.SMTP_HOST or not settings.SMTP_USERNAME:
             logger.error("SMTP configuration is missing. Cannot send email.")
@@ -41,9 +42,11 @@ class SmtpEmailProvider(EmailProvider):
                 password=settings.SMTP_PASSWORD,
                 start_tls=True if settings.SMTP_PORT == 587 else False,
             )
+            print(f"[SMTP SUCCESS] Email successfully sent to {to_email}", flush=True)
             return True
         except Exception as e:
             logger.error(f"Failed to send email via SMTP: {e}")
+            print(f"[SMTP NOTICE] Could not deliver email to {to_email} via SMTP: {e}", flush=True)
             return False
 
 class EmailService:

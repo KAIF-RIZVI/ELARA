@@ -87,6 +87,28 @@ class OrganizationInvitationService:
         except Exception as e:
             # We don't fail the transaction if email fails, it remains PENDING and can be resent
             print(f"Failed to send email to {email}: {e}")
+
+        # In-App Notification: If invited user already has an ELARA account, notify their bell icon
+        try:
+            user_stmt = select(User).where(User.email.ilike(email))
+            invited_user = (await db.execute(user_stmt)).scalar_one_or_none()
+            if invited_user:
+                from app.services.notification_service import notification_service
+                from app.models.notification import NotificationType, NotificationPriority
+                await notification_service.create_notification(
+                    db=db,
+                    recipient_user_id=invited_user.id,
+                    type=NotificationType.ORGANIZATION_INVITATION,
+                    title=f"Invitation to join {org_name}",
+                    message=f"You have been invited to join {org_name} as {role.value.replace('_', ' ').title()}.",
+                    priority=NotificationPriority.INFO,
+                    organization_id=organization_id,
+                    action_url=f"/organizations/invite/{token}",
+                    action_label="View Invitation",
+                    metadata_={"organization_id": str(organization_id), "role": role.value}
+                )
+        except Exception as e:
+            print(f"Failed to create in-app notification: {e}")
             
         return invitation
 
@@ -175,6 +197,28 @@ class OrganizationInvitationService:
         
         await db.commit()
         await db.refresh(member)
+
+        # Notify the inviter that their invite was accepted
+        if invitation.invited_by:
+            try:
+                from app.services.notification_service import notification_service
+                from app.models.notification import NotificationType, NotificationPriority
+                org = (await db.execute(select(Organization).where(Organization.id == invitation.organization_id))).scalar_one_or_none()
+                org_name = org.name if org else "an organization"
+                await notification_service.create_notification(
+                    db=db,
+                    recipient_user_id=invitation.invited_by,
+                    type=NotificationType.JOIN_APPROVED,
+                    title="Invitation Accepted",
+                    message=f"{user.full_name or user.email} has accepted your invitation to join {org_name}.",
+                    priority=NotificationPriority.INFO,
+                    organization_id=invitation.organization_id,
+                    action_url=f"/organizations/{org.slug if org else 'dashboard'}/team",
+                    action_label="View Team"
+                )
+            except Exception as e:
+                print(f"Failed to create acceptance notification: {e}")
+
         return member
 
     async def reject_invitation(self, db: AsyncSession, token: str, user_id: uuid.UUID) -> bool:
@@ -203,6 +247,28 @@ class OrganizationInvitationService:
         )
         db.add(audit_log)
         await db.commit()
+
+        # Notify the inviter that their invite was declined
+        if invitation.invited_by:
+            try:
+                from app.services.notification_service import notification_service
+                from app.models.notification import NotificationType, NotificationPriority
+                org = (await db.execute(select(Organization).where(Organization.id == invitation.organization_id))).scalar_one_or_none()
+                org_name = org.name if org else "an organization"
+                await notification_service.create_notification(
+                    db=db,
+                    recipient_user_id=invitation.invited_by,
+                    type=NotificationType.JOIN_REJECTED,
+                    title="Invitation Declined",
+                    message=f"{user.full_name or user.email} declined the invitation to join {org_name}.",
+                    priority=NotificationPriority.INFO,
+                    organization_id=invitation.organization_id,
+                    action_url=f"/organizations/{org.slug if org else 'dashboard'}/team",
+                    action_label="View Team"
+                )
+            except Exception as e:
+                print(f"Failed to create rejection notification: {e}")
+
         return True
 
 organization_invitation_service = OrganizationInvitationService()

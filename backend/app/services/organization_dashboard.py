@@ -155,6 +155,22 @@ class OrganizationDashboardService:
                 title = "Invitation Revoked"
                 desc_text = "An invitation was revoked."
                 event_type = DashboardActivityType.invitation_revoked
+            elif a.event_type == "join_request.created":
+                title = "Requested to join"
+                desc_text = "Submitted a request to join the organization."
+                event_type = DashboardActivityType.invitation_created
+            elif a.event_type == "join_request.cancelled":
+                title = "Cancelled join request"
+                desc_text = "Cancelled their request to join the organization."
+                event_type = DashboardActivityType.invitation_revoked
+            elif a.event_type == "join_request.approved":
+                title = "Joined the organization"
+                desc_text = "Join request was approved."
+                event_type = DashboardActivityType.member_joined
+            elif a.event_type == "join_request.rejected":
+                title = "Join request declined"
+                desc_text = "Join request was declined."
+                event_type = DashboardActivityType.invitation_revoked
             elif a.event_type == "member.removed":
                 title = "Member Removed"
                 desc_text = "A member was removed from the organization."

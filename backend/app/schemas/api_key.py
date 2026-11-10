@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class APIKeyCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
+    repository_id: Optional[uuid.UUID] = None
 
 class APIKeyResponse(BaseModel):
     id: uuid.UUID
@@ -12,6 +13,7 @@ class APIKeyResponse(BaseModel):
     prefix: str
     organization_id: uuid.UUID
     workspace_id: uuid.UUID
+    repository_id: Optional[uuid.UUID] = None
     created_at: datetime
     last_used_at: Optional[datetime] = None
     revoked_at: Optional[datetime] = None

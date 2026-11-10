@@ -101,6 +101,30 @@ async def update_bug_status(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+@router.post("/{bug_id}/reanalyze")
+async def trigger_bug_reanalysis(
+    workspace_id: uuid.UUID,
+    bug_id: uuid.UUID,
+    db: SessionDep, 
+    current_user: CurrentUser, 
+    member: WorkspaceMember = Depends(RequireRole(MemberRole.DEVELOPER))
+):
+    bug = await bug_service.get_bug(db, bug_id=bug_id, workspace_id=workspace_id)
+    if not bug:
+        raise HTTPException(status_code=404, detail="Bug not found")
+        
+    from app.models.bug import ClassificationStatus
+    if bug.classification_status == ClassificationStatus.ANALYZING:
+        raise HTTPException(status_code=400, detail="Bug is currently being analyzed.")
+        
+    bug.classification_status = ClassificationStatus.PENDING
+    await db.commit()
+    
+    from app.worker.tasks.ai_tasks import classify_bug_task
+    classify_bug_task.delay(str(bug.id))
+    
+    return {"status": "re-analysis triggered"}
+
 @router.post("/{bug_id}/priority", response_model=BugResponse)
 async def update_bug_priority(
     workspace_id: uuid.UUID,

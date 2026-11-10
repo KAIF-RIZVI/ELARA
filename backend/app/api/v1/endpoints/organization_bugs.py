@@ -99,6 +99,40 @@ async def update_bug_status(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+@router.post("/{bug_id}/reanalyze")
+async def trigger_bug_reanalysis(
+    organization_id: uuid.UUID,
+    bug_id: uuid.UUID,
+    db: SessionDep, 
+    current_user: CurrentUser, 
+    member: OrganizationMember = Depends(RequireOrganizationRole(MemberRole.DEVELOPER))
+):
+    bug = await bug_service.get_bug(db, bug_id=bug_id, organization_id=organization_id)
+    if not bug:
+        raise HTTPException(status_code=404, detail="Bug not found")
+        
+    from app.models.bug import ClassificationStatus
+    import datetime
+    from app.core.config import settings
+    
+    if bug.classification_status == ClassificationStatus.ANALYZING:
+        if bug.analyzing_started_at:
+            now_dt = datetime.datetime.now(datetime.timezone.utc)
+            delta = now_dt - bug.analyzing_started_at
+            if delta.total_seconds() < settings.AI_ANALYSIS_STALE_THRESHOLD_MINUTES * 60:
+                raise HTTPException(status_code=400, detail="Bug is currently being analyzed.")
+        else:
+            # Should not happen typically, but if analyzing_started_at is None while ANALYZING, allow re-analysis
+            pass
+
+    bug.classification_status = ClassificationStatus.PENDING
+    await db.commit()
+    
+    from app.worker.tasks.ai_tasks import classify_bug_task
+    classify_bug_task.delay(str(bug.id))
+    
+    return {"status": "re-analysis triggered"}
+
 @router.post("/{bug_id}/priority", response_model=BugResponse)
 async def update_bug_priority(
     organization_id: uuid.UUID,

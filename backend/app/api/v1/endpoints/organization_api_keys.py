@@ -21,7 +21,8 @@ async def create_api_key(
             db=db,
             organization_id=organization_id,
             name=key_in.name,
-            user_id=current_user.id
+            user_id=current_user.id,
+            repository_id=key_in.repository_id
         )
         
         return {
@@ -34,6 +35,7 @@ async def create_api_key(
             "last_used_at": api_key.last_used_at,
             "revoked_at": api_key.revoked_at,
             "created_by": api_key.created_by,
+            "repository_id": api_key.repository_id,
             "raw_key": raw_key
         }
     except ValueError as e:

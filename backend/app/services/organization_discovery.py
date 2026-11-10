@@ -148,9 +148,9 @@ class OrganizationDiscoveryService:
         user_id: uuid.UUID,
         message: Optional[str]
     ) -> OrganizationJoinRequest:
-        # Check org exists and discoverable
+        # Check org exists and join policy
         org = (await db.execute(select(Organization).where(Organization.id == organization_id))).scalar_one_or_none()
-        if not org or not org.discoverable or org.join_policy == JoinPolicy.CLOSED:
+        if not org or org.join_policy == JoinPolicy.CLOSED:
             raise HTTPException(status_code=400, detail="Organization is not open for join requests")
             
         # Check if already member
@@ -210,6 +210,7 @@ class OrganizationDiscoveryService:
         ))
         admin_ids = [row[0] for row in admins_result.all()]
         applicant = (await db.execute(select(User).where(User.id == user_id))).scalar_one()
+        applicant_name = applicant.full_name or applicant.email
 
         if status == JoinRequestStatus.PENDING:
             await notification_service.create_bulk_notifications(
@@ -217,7 +218,7 @@ class OrganizationDiscoveryService:
                 recipient_user_ids=admin_ids,
                 type=NotificationType.JOIN_REQUEST,
                 title="Join Request",
-                message=f"{applicant.full_name} requested to join {org.name}",
+                message=f"{applicant_name} requested to join {org.name}",
                 priority=NotificationPriority.INFO,
                 organization_id=organization_id,
                 action_url=f"/organizations/{org.slug}/team",
@@ -229,7 +230,7 @@ class OrganizationDiscoveryService:
                 recipient_user_ids=admin_ids,
                 type=NotificationType.JOIN_APPROVED,
                 title="New Member Joined",
-                message=f"{applicant.full_name} joined {org.name}",
+                message=f"{applicant_name} joined {org.name}",
                 priority=NotificationPriority.INFO,
                 organization_id=organization_id,
                 action_url=f"/organizations/{org.slug}/team",
